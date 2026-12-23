@@ -5,7 +5,11 @@ import { useTheme } from "next-themes";
 import { useCreateBlockNote, useEditorChange } from "@blocknote/react";
 import { BlockNoteView } from "@blocknote/mantine";
 import { SuggestionMenuController } from "@blocknote/react";
-import { type BlockNoteEditor as BlockNoteEditorType } from "@blocknote/core";
+import {
+  checkBlockHasDefaultProp,
+  checkBlockTypeHasDefaultProp,
+  type BlockNoteEditor as BlockNoteEditorType,
+} from "@blocknote/core";
 import { zh } from "@blocknote/core/locales";
 import "@blocknote/mantine/style.css";
 import { type StoredBlock } from "../lib/storage";
@@ -22,45 +26,15 @@ import {
   Minus,
   Link,
   SquareCheck,
-  Image,
-  Video,
   Table,
   Info,
   Highlighter,
-  RefreshCw,
   Calculator,
-  LayoutTemplate,
-  FileText,
-  ExternalLink,
-  Copy,
-  Bell,
-  Sheet,
-  LayoutGrid,
-  Kanban,
-  BarChart3,
-  ImagePlus,
-  Link2,
-  Palette,
-  Brain,
-  GitBranch,
-  Box,
-  User,
-  Users,
-  Cloud,
   CheckSquare,
-  Vote,
-  CalendarClock,
-  ClipboardList,
-  CalendarDays,
-  CalendarRange,
-  Globe,
-  Timer,
-  Puzzle,
-  ListTree,
-  History,
-  PenTool,
-  ChevronUp,
-  ChevronDown,
+  Superscript,
+  Palette,
+  Trash2,
+  X,
 } from "lucide-react";
 
 const DEFAULT_BLOCK: StoredBlock = {
@@ -90,209 +64,143 @@ interface CustomSlashItem {
   blockProps?: Record<string, any>;
 }
 
-const ICON_BG_COLOR = "bg-indigo-50 text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-400";
+const SLASH_GROUPS = ["文本格式", "段落设置", "插入"] as const;
+
+function getSlashGroup(item: CustomSlashItem): (typeof SLASH_GROUPS)[number] {
+  if (["paragraph", "heading1", "heading2", "heading3", "link"].includes(item.id)) {
+    return "文本格式";
+  }
+  if (
+    [
+      "quote",
+      "numberedList",
+      "bulletList",
+      "task",
+      "checklist",
+      "highlight",
+      "deleteBlock",
+      "color",
+    ].includes(item.id)
+  ) {
+    return "段落设置";
+  }
+  return "插入";
+}
 
 const iconSize = 18;
 
 const SLASH_MENU_ITEMS: CustomSlashItem[] = [
-  // 文本格式
   { id: "paragraph", title: "文本", category: "常用", subCategory: "文本格式", icon: <TIcon size={iconSize} />, keywords: ["文本", "段落"], blockType: "paragraph" },
   { id: "heading1", title: "一级标题", category: "常用", subCategory: "文本格式", icon: <Heading1 size={iconSize} />, keywords: ["标题", "一级"], blockType: "heading", blockProps: { level: 1 } },
   { id: "heading2", title: "二级标题", category: "常用", subCategory: "文本格式", icon: <Heading2 size={iconSize} />, keywords: ["标题", "二级"], blockType: "heading", blockProps: { level: 2 } },
   { id: "heading3", title: "三级标题", category: "常用", subCategory: "文本格式", icon: <Heading3 size={iconSize} />, keywords: ["标题", "三级"], blockType: "heading", blockProps: { level: 3 } },
-  { id: "codeBlock", title: "代码块", category: "常用", subCategory: "文本格式", icon: <Code size={iconSize} />, keywords: ["代码", "编程"], blockType: "codeBlock" },
-  { id: "quote", title: "引用", category: "常用", subCategory: "文本格式", icon: <Quote size={iconSize} />, keywords: ["引用", "引佣"], blockType: "quote" },
-  { id: "divider", title: "分隔线", category: "常用", subCategory: "文本格式", icon: <Minus size={iconSize} />, keywords: ["分隔", "分割"] },
   { id: "link", title: "链接", category: "常用", subCategory: "文本格式", icon: <Link size={iconSize} />, keywords: ["链接", "超链接"], blockType: "paragraph" },
-
-  // 列表
-  { id: "numberedList", title: "有序列表", category: "常用", subCategory: "列表", icon: <ListOrdered size={iconSize} />, keywords: ["列表", "有序"], blockType: "numberedListItem" },
-  { id: "bulletList", title: "无序列表", category: "常用", subCategory: "列表", icon: <List size={iconSize} />, keywords: ["列表", "无序"], blockType: "bulletListItem" },
-  { id: "task", title: "任务", category: "常用", subCategory: "列表", icon: <SquareCheck size={iconSize} />, keywords: ["任务", "待办"], blockType: "checkListItem", blockProps: { checked: false } },
-  { id: "checklist", title: "任务清单", category: "常用", subCategory: "列表", icon: <CheckSquare size={iconSize} />, keywords: ["清单", "任务"] },
-
-  // 媒体
-  { id: "image", title: "图片", category: "常用", subCategory: "媒体", icon: <Image size={iconSize} />, keywords: ["图片", "照片"], blockType: "image" },
-  { id: "video", title: "视频或文件", category: "常用", subCategory: "媒体", icon: <Video size={iconSize} />, keywords: ["视频", "文件"], blockType: "video" },
-
-  // 表格数据
-  { id: "table", title: "表格", category: "常用", subCategory: "表格数据", icon: <Table size={iconSize} />, keywords: ["表格", "数据"], blockType: "table", blockProps: { columns: 3, rows: 3 } },
-  { id: "spreadsheet", title: "电子表格", category: "常用", subCategory: "表格数据", icon: <Sheet size={iconSize} />, keywords: ["电子表格", "Excel"] },
-  { id: "multiTable", title: "多维表格", category: "常用", subCategory: "表格数据", icon: <LayoutGrid size={iconSize} />, keywords: ["多维", "表格"] },
-  { id: "kanban", title: "看板", category: "常用", subCategory: "表格数据", icon: <Kanban size={iconSize} />, keywords: ["看板", "任务板"] },
-  { id: "gantt", title: "甘特图", category: "常用", subCategory: "表格数据", icon: <BarChart3 size={iconSize} />, keywords: ["甘特图", "时间线"] },
-  { id: "gallery", title: "画册", category: "常用", subCategory: "表格数据", icon: <ImagePlus size={iconSize} />, keywords: ["画册", "相册"] },
-  { id: "linkTable", title: "关联已有多维表格", category: "常用", subCategory: "表格数据", icon: <Link2 size={iconSize} />, keywords: ["关联", "链接"] },
-
-  // 高级格式
-  { id: "callout", title: "分档", category: "常用", subCategory: "高级格式", icon: <Info size={iconSize} />, keywords: ["分档", "提示"], blockType: "quote" },
-  { id: "highlight", title: "高亮块", category: "常用", subCategory: "高级格式", icon: <Highlighter size={iconSize} />, keywords: ["高亮", "标记"] },
-  { id: "sync", title: "同步块", category: "常用", subCategory: "高级格式", icon: <RefreshCw size={iconSize} />, keywords: ["同步", "共享"] },
-  { id: "math", title: "公式", category: "常用", subCategory: "高级格式", icon: <Calculator size={iconSize} />, keywords: ["公式", "数学"] },
-
-  // 模板
-  { id: "template", title: "模板", category: "常用", subCategory: "模板", icon: <LayoutTemplate size={iconSize} />, keywords: ["模板", "格式"] },
-  { id: "subDoc", title: "子文档", category: "常用", subCategory: "模板", icon: <FileText size={iconSize} />, keywords: ["子文档", "嵌套"] },
-
-  // 协作
-  { id: "person", title: "人员", category: "常用", subCategory: "协作", icon: <User size={iconSize} />, keywords: ["人员", "成员"] },
-  { id: "group", title: "群名片", category: "常用", subCategory: "协作", icon: <Users size={iconSize} />, keywords: ["群", "名片"] },
-  { id: "cloudDoc", title: "云文档", category: "常用", subCategory: "协作", icon: <Cloud size={iconSize} />, keywords: ["云文档", "云端"] },
-  { id: "vote", title: "投票", category: "常用", subCategory: "协作", icon: <Vote size={iconSize} />, keywords: ["投票", "表决"] },
-  { id: "dateReminder", title: "日期提醒", category: "常用", subCategory: "协作", icon: <CalendarClock size={iconSize} />, keywords: ["提醒", "日期"] },
-  { id: "infoCollect", title: "信息收集", category: "常用", subCategory: "协作", icon: <ClipboardList size={iconSize} />, keywords: ["收集", "表单"] },
-  { id: "schedule", title: "日程", category: "常用", subCategory: "协作", icon: <CalendarDays size={iconSize} />, keywords: ["日程", "安排"] },
-  { id: "meeting", title: "会议议程", category: "常用", subCategory: "协作", icon: <CalendarRange size={iconSize} />, keywords: ["会议", "议程"] },
-
-  // 绘图
-  { id: "canvas", title: "画板", category: "常用", subCategory: "绘图", icon: <Palette size={iconSize} />, keywords: ["画板", "绘图"] },
-  { id: "mindmap", title: "思维导图", category: "常用", subCategory: "绘图", icon: <Brain size={iconSize} />, keywords: ["思维导图", "脑图"] },
-  { id: "flowchart", title: "流程图", category: "常用", subCategory: "绘图", icon: <GitBranch size={iconSize} />, keywords: ["流程图", "流程"] },
-  { id: "uml", title: "UML图", category: "常用", subCategory: "绘图", icon: <Box size={iconSize} />, keywords: ["UML", "建模"] },
-
-  // 小组件
-  { id: "webCard", title: "网页卡片", category: "常用", subCategory: "小组件", icon: <Globe size={iconSize} />, keywords: ["网页", "卡片"] },
-  { id: "countdown", title: "倒计时", category: "常用", subCategory: "小组件", icon: <Timer size={iconSize} />, keywords: ["倒计时", "计时"] },
-  { id: "widget", title: "小组件", category: "常用", subCategory: "小组件", icon: <Puzzle size={iconSize} />, keywords: ["小组件", "插件"] },
-  { id: "toc", title: "目录导航", category: "常用", subCategory: "小组件", icon: <ListTree size={iconSize} />, keywords: ["目录", "导航"] },
-  { id: "timeline", title: "时间轴", category: "常用", subCategory: "小组件", icon: <History size={iconSize} />, keywords: ["时间轴", "时间线"] },
-  { id: "textDraw", title: "文本绘图", category: "常用", subCategory: "小组件", icon: <PenTool size={iconSize} />, keywords: ["绘图", "文本"] },
-
-  // emoji
-  { id: "emoji", title: "表情", category: "常用", subCategory: "emoji", icon: <span className="text-lg">😊</span>, keywords: ["表情", "emoji", "图标"] },
-
-  // 操作
-  { id: "externalLink", title: "打开超链接", category: "常用", subCategory: "操作", icon: <ExternalLink size={iconSize} />, keywords: ["超链接", "打开"] },
-  { id: "copyDoc", title: "创建副本", category: "常用", subCategory: "操作", icon: <Copy size={iconSize} />, keywords: ["副本", "复制"] },
-  { id: "follow", title: "关注文档更新", category: "常用", subCategory: "操作", icon: <Bell size={iconSize} />, keywords: ["关注", "订阅"] },
+  { id: "numberedList", title: "有序列表", category: "常用", subCategory: "段落设置", icon: <ListOrdered size={iconSize} />, keywords: ["列表", "有序"], blockType: "numberedListItem" },
+  { id: "bulletList", title: "无序列表", category: "常用", subCategory: "段落设置", icon: <List size={iconSize} />, keywords: ["列表", "无序"], blockType: "bulletListItem" },
+  { id: "task", title: "任务", category: "常用", subCategory: "段落设置", icon: <SquareCheck size={iconSize} />, keywords: ["列表", "任务", "待办"], blockType: "checkListItem", blockProps: { checked: false } },
+  { id: "checklist", title: "任务清单", category: "常用", subCategory: "段落设置", icon: <CheckSquare size={iconSize} />, keywords: ["清单", "任务"] },
+  { id: "quote", title: "引用", category: "常用", subCategory: "段落设置", icon: <Quote size={iconSize} />, keywords: ["引用"] },
+  { id: "highlight", title: "高亮块", category: "常用", subCategory: "段落设置", icon: <Highlighter size={iconSize} />, keywords: ["高亮", "标记"] },
+  { id: "deleteBlock", title: "删除当前块", category: "常用", subCategory: "段落设置", icon: <Trash2 size={iconSize} />, keywords: ["删除", "移除"] },
+  { id: "color", title: "颜色", category: "常用", subCategory: "段落设置", icon: <Palette size={iconSize} />, keywords: ["颜色", "文字颜色", "背景颜色"] },
+  { id: "footnote", title: "脚注", category: "常用", subCategory: "插入", icon: <Superscript size={iconSize} />, keywords: ["脚注", "注释"] },
+  { id: "table", title: "表格", category: "常用", subCategory: "插入", icon: <Table size={iconSize} />, keywords: ["表格", "数据"], blockType: "table", blockProps: { columns: 3, rows: 3 } },
+  { id: "callout", title: "标注", category: "常用", subCategory: "插入", icon: <Info size={iconSize} />, keywords: ["标注", "提示"], blockType: "quote" },
+  { id: "divider", title: "分隔线", category: "常用", subCategory: "插入", icon: <Minus size={iconSize} />, keywords: ["分隔", "分割"] },
+  { id: "codeBlock", title: "代码块", category: "常用", subCategory: "插入", icon: <Code size={iconSize} />, keywords: ["代码", "编程"], blockType: "codeBlock" },
+  { id: "math", title: "数学块", category: "常用", subCategory: "插入", icon: <Calculator size={iconSize} />, keywords: ["数学", "公式", "LaTeX"] },
 ];
 
-function CustomSlashMenu({ items, selectedIndex, onItemClick, onReorder }: {
+const BLOCK_COLORS = [
+  { value: "default", label: "默认", swatch: "#ffffff" },
+  { value: "gray", label: "灰色", swatch: "#6b7280" },
+  { value: "brown", label: "棕色", swatch: "#9a6b4f" },
+  { value: "red", label: "红色", swatch: "#ef4444" },
+  { value: "orange", label: "橙色", swatch: "#f97316" },
+  { value: "yellow", label: "黄色", swatch: "#eab308" },
+  { value: "green", label: "绿色", swatch: "#22c55e" },
+  { value: "blue", label: "蓝色", swatch: "#3b82f6" },
+  { value: "purple", label: "紫色", swatch: "#a855f7" },
+  { value: "pink", label: "粉色", swatch: "#ec4899" },
+] as const;
+
+function CustomSlashMenu({ items, selectedIndex, onItemClick }: {
   items: CustomSlashItem[];
   selectedIndex: number;
   onItemClick: (item: CustomSlashItem) => void;
-  onReorder: (fromIndex: number, toIndex: number) => void;
 }) {
-  const [localItems, setLocalItems] = useState<CustomSlashItem[]>(() => {
-    const saved = localStorage.getItem("slashMenuOrder");
-    if (saved) {
-      try {
-        const order = JSON.parse(saved) as string[];
-        const ordered: CustomSlashItem[] = [];
-        const remaining = new Map(items.map(item => [item.id, item]));
-        order.forEach(id => {
-          const item = remaining.get(id);
-          if (item) {
-            ordered.push(item);
-            remaining.delete(id);
-          }
-        });
-        remaining.forEach(item => ordered.push(item));
-        return ordered;
-      } catch {
-        return items;
-      }
-    }
-    return items;
-  });
-  const [hoverIndex, setHoverIndex] = useState<number | null>(null);
-  const itemsRef = useRef<CustomSlashItem[]>(items);
-  
-  useEffect(() => {
-    itemsRef.current = items;
-  }, [items]);
-
-  const handleMoveUp = (e: React.MouseEvent, index: number) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (index <= 0) return;
-    
-    const newItems = [...localItems];
-    const [removed] = newItems.splice(index, 1);
-    newItems.splice(index - 1, 0, removed);
-    setLocalItems(newItems);
-    localStorage.setItem("slashMenuOrder", JSON.stringify(newItems.map(item => item.id)));
-  };
-
-  const handleMoveDown = (e: React.MouseEvent, index: number) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (index >= localItems.length - 1) return;
-    
-    const newItems = [...localItems];
-    const [removed] = newItems.splice(index, 1);
-    newItems.splice(index + 1, 0, removed);
-    setLocalItems(newItems);
-    localStorage.setItem("slashMenuOrder", JSON.stringify(newItems.map(item => item.id)));
-  };
+  const selectedItem = items[selectedIndex];
 
   return (
-    <div className="bg-popover border border-border rounded-xl shadow-2xl min-w-[360px] max-w-[420px] max-h-[720px] overflow-y-auto overflow-x-hidden scrollbar-thin">
-      {localItems.map((item, index) => {
-        const selectedItem = itemsRef.current[selectedIndex];
-        const isSelected = selectedItem && item.id === selectedItem.id;
-        const isHovered = hoverIndex === index;
+    <div className="bg-popover border border-border rounded-xl shadow-2xl w-[320px] max-w-[calc(100vw-24px)] max-h-[min(480px,70vh)] overflow-y-auto overflow-x-hidden p-1.5">
+      {SLASH_GROUPS.map((group) => {
+        const groupItems = items.filter((item) => getSlashGroup(item) === group);
+        if (groupItems.length === 0) return null;
 
         return (
-          <div
-            key={item.id}
-            onMouseEnter={() => setHoverIndex(index)}
-            onMouseLeave={() => setHoverIndex(null)}
-            className={`w-full flex items-center gap-2.5 px-2 py-1.5 rounded-lg transition-all duration-150 group ${
-              isSelected
-                ? "bg-primary/10 text-foreground shadow-sm ring-1 ring-primary/20"
-                : "hover:bg-muted/60 text-foreground"
-            }`}
-          >
-            {/* 左边：图标 + 标题，点击选中功能 */}
-            <button
-              onClick={() => onItemClick(item)}
-              className="flex items-center gap-2.5 flex-1 min-w-0 text-left"
-            >
-              <span className="flex-shrink-0 w-7 h-7 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
-                {item.icon}
-              </span>
+          <section key={group} aria-label={group}>
+            <h3 className="px-2.5 pt-2.5 pb-1 text-[11px] font-medium text-muted-foreground">
+              {group}
+            </h3>
+            {groupItems.map((item) => {
+              const isSelected = selectedItem?.id === item.id;
 
-              <div className="flex-1 min-w-0">
-                <div className="text-sm font-medium leading-tight">{item.title}</div>
-              </div>
-            </button>
-
-            {/* 右边：上下箭头，点击调整顺序 */}
-            <div className={`flex flex-row gap-0.5 transition-opacity duration-150 ${isHovered ? "opacity-100" : "opacity-0"}`}>
-              <button
-                onMouseDown={(e: React.MouseEvent) => handleMoveUp(e, index)}
-                disabled={index <= 0}
-                className={`w-5 h-5 flex items-center justify-center rounded transition-colors ${
-                  index <= 0
-                    ? "opacity-30 cursor-not-allowed"
-                    : "hover:bg-primary/10 text-muted-foreground hover:text-primary"
-                }`}
-              >
-                <ChevronUp size={14} />
-              </button>
-              <button
-                onMouseDown={(e: React.MouseEvent) => handleMoveDown(e, index)}
-                disabled={index >= localItems.length - 1}
-                className={`w-5 h-5 flex items-center justify-center rounded transition-colors ${
-                  index >= localItems.length - 1
-                    ? "opacity-30 cursor-not-allowed"
-                    : "hover:bg-primary/10 text-muted-foreground hover:text-primary"
-                }`}
-              >
-                <ChevronDown size={14} />
-              </button>
-            </div>
-
-            {isSelected && (
-              <span className="flex-shrink-0 text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-medium">
-                Enter
-              </span>
-            )}
-          </div>
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => onItemClick(item)}
+                  className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-left transition-colors ${
+                    isSelected
+                      ? "bg-accent text-accent-foreground"
+                      : "text-foreground hover:bg-accent/70"
+                  }`}
+                >
+                  <span className="flex-shrink-0 w-5 h-5 flex items-center justify-center text-muted-foreground">
+                    {item.icon}
+                  </span>
+                  <span className="flex-1 min-w-0 text-[13px]">{item.title}</span>
+                  {isSelected && (
+                    <span className="flex-shrink-0 text-[10px] text-muted-foreground">
+                      Enter
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </section>
         );
       })}
     </div>
+  );
+}
+
+function ColorOptions({
+  title,
+  onSelect,
+}: {
+  title: string;
+  onSelect: (color: (typeof BLOCK_COLORS)[number]["value"]) => void;
+}) {
+  return (
+    <section className="mb-3 last:mb-0">
+      <h3 className="mb-2 text-xs text-muted-foreground">{title}</h3>
+      <div className="grid grid-cols-5 gap-1">
+        {BLOCK_COLORS.map((color) => (
+          <button
+            key={color.value}
+            onClick={() => onSelect(color.value)}
+            title={color.label}
+            aria-label={`${title}：${color.label}`}
+            className="flex items-center justify-center rounded-md p-1.5 hover:bg-accent"
+          >
+            <span
+              className="h-5 w-5 rounded-full border border-border"
+              style={{ backgroundColor: color.swatch }}
+            />
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -357,37 +265,7 @@ export function BlockNoteEditor({
   }, []);
 
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
-
-  const [sortedMenuItems, setSortedMenuItems] = useState<CustomSlashItem[]>(() => {
-    const saved = localStorage.getItem("slashMenuOrder");
-    if (saved) {
-      try {
-        const order = JSON.parse(saved) as string[];
-        const ordered: CustomSlashItem[] = [];
-        const remaining = new Map(SLASH_MENU_ITEMS.map(item => [item.id, item]));
-        order.forEach(id => {
-          const item = remaining.get(id);
-          if (item) {
-            ordered.push(item);
-            remaining.delete(id);
-          }
-        });
-        remaining.forEach(item => ordered.push(item));
-        return ordered;
-      } catch {
-        return SLASH_MENU_ITEMS;
-      }
-    }
-    return SLASH_MENU_ITEMS;
-  });
-
-  const handleReorder = (fromIndex: number, toIndex: number) => {
-    const newItems = [...sortedMenuItems];
-    const [removed] = newItems.splice(fromIndex, 1);
-    newItems.splice(toIndex, 0, removed);
-    setSortedMenuItems(newItems);
-    localStorage.setItem("slashMenuOrder", JSON.stringify(newItems.map(item => item.id)));
-  };
+  const [colorPickerBlockId, setColorPickerBlockId] = useState<string | null>(null);
 
   const handleEmojiSelect = (emoji: string) => {
     try {
@@ -492,6 +370,54 @@ export function BlockNoteEditor({
       };
 
       switch (item.id) {
+        case "deleteBlock": {
+          editor.removeBlocks([currentBlock]);
+          return;
+        }
+
+        case "color": {
+          setColorPickerBlockId(currentBlock.id);
+          return;
+        }
+
+        case "footnote": {
+          const nextFootnoteNumber =
+            editor.document.reduce((maxNumber, block: any) => {
+              const blockNumber = (block.content ?? []).reduce(
+                (max: number, inline: any) => {
+                  const match =
+                    inline.type === "text"
+                      ? inline.text.match(/^\[\^(\d+)\]/)
+                      : null;
+                  return Math.max(max, Number(match?.[1] ?? 0));
+                },
+                0
+              );
+              return Math.max(maxNumber, blockNumber);
+            }, 0) + 1;
+          const marker = `[^${nextFootnoteNumber}]`;
+          (editor as any).insertInlineContent([
+            { type: "text", text: marker, styles: {} },
+          ]);
+          (editor as any).insertBlocks(
+            [
+              {
+                type: "paragraph",
+                content: [
+                  {
+                    type: "text",
+                    text: `${marker} 脚注内容`,
+                    styles: {},
+                  },
+                ],
+              },
+            ],
+            currentBlock,
+            "after"
+          );
+          return;
+        }
+
         case "link": {
           const url = prompt("请输入链接地址：", "https://");
           if (url) {
@@ -619,7 +545,7 @@ export function BlockNoteEditor({
             type: "paragraph",
             content: [{ type: "text", text: "――――――――――――――――", styles: { textColor: "gray" } }],
           };
-          updateBlockType("paragraph", undefined);
+          insertOrReplace([dividerBlock]);
           return;
         }
 
@@ -1135,21 +1061,16 @@ export function BlockNoteEditor({
         }
 
         case "math": {
-          const mathBlocks = [
-            {
-              type: "heading",
-              props: { level: 2 },
-              content: [{ type: "text", text: "🧮 公式", styles: {} }],
-            },
-            {
-              type: "codeBlock",
-              content: [{ type: "text", text: "E = mc²", styles: {} }],
-            },
-            {
-              type: "paragraph",
-              content: [{ type: "text", text: "提示：使用 LaTeX 语法编写数学公式", styles: { textColor: "grey" } }],
-            },
-          ];
+          const mathBlocks = [{
+            type: "codeBlock",
+            content: [
+              {
+                type: "text",
+                text: "\\text{在此输入 LaTeX 数学公式}",
+                styles: {},
+              },
+            ],
+          }];
           insertOrReplace(mathBlocks);
           return;
         }
@@ -1765,10 +1686,17 @@ export function BlockNoteEditor({
   }, [editor]);
 
   const getItems = useCallback(async (query: string) => {
-    const items = sortedMenuItems.map((item) => ({
-      ...item,
-      onItemClick: () => handleItemClick(item),
-    }));
+    const items = [...SLASH_MENU_ITEMS]
+      .sort(
+        (a, b) =>
+          SLASH_GROUPS.indexOf(getSlashGroup(a)) -
+          SLASH_GROUPS.indexOf(getSlashGroup(b))
+      )
+      .map((item) => ({
+        ...item,
+        category: getSlashGroup(item),
+        onItemClick: () => handleItemClick(item),
+      }));
     if (!query.trim()) {
       return items;
     }
@@ -1778,12 +1706,38 @@ export function BlockNoteEditor({
       item.keywords?.some((k) => k.toLowerCase().includes(lowerQuery)) ||
       item.category.toLowerCase().includes(lowerQuery)
     );
-  }, [handleItemClick, sortedMenuItems]);
+  }, [handleItemClick]);
 
   const suggestionMenuComponent = useCallback((props: any) => {
     const { items, selectedIndex, onItemClick } = props;
-    return <CustomSlashMenu items={items} selectedIndex={selectedIndex ?? 0} onItemClick={onItemClick} onReorder={handleReorder} />;
-  }, [handleReorder]);
+    return <CustomSlashMenu items={items} selectedIndex={selectedIndex ?? 0} onItemClick={onItemClick} />;
+  }, []);
+
+  const colorPickerBlock = colorPickerBlockId
+    ? editor.getBlock(colorPickerBlockId)
+    : undefined;
+  const setTextColor = (color: (typeof BLOCK_COLORS)[number]["value"]) => {
+    if (
+      !colorPickerBlock ||
+      !checkBlockTypeHasDefaultProp("textColor", colorPickerBlock.type, editor) ||
+      !checkBlockHasDefaultProp("textColor", colorPickerBlock, editor)
+    ) {
+      return;
+    }
+    editor.updateBlock(colorPickerBlock, { props: { textColor: color } });
+    setColorPickerBlockId(null);
+  };
+  const setBackgroundColor = (color: (typeof BLOCK_COLORS)[number]["value"]) => {
+    if (
+      !colorPickerBlock ||
+      !checkBlockTypeHasDefaultProp("backgroundColor", colorPickerBlock.type, editor) ||
+      !checkBlockHasDefaultProp("backgroundColor", colorPickerBlock, editor)
+    ) {
+      return;
+    }
+    editor.updateBlock(colorPickerBlock, { props: { backgroundColor: color } });
+    setColorPickerBlockId(null);
+  };
 
   return (
     <>
@@ -1795,6 +1749,38 @@ export function BlockNoteEditor({
           onItemClick={(item: any) => item.onItemClick()}
         />
       </BlockNoteView>
+      {colorPickerBlockId && colorPickerBlock && (
+        <div
+          role="dialog"
+          aria-label="颜色"
+          className="fixed bottom-6 right-6 z-[70] w-72 max-w-[calc(100vw-32px)] rounded-xl border border-border bg-popover p-4 shadow-xl"
+        >
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-sm font-semibold">颜色</h2>
+            <button
+              onClick={() => setColorPickerBlockId(null)}
+              className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+              aria-label="关闭颜色选择器"
+            >
+              <X size={16} />
+            </button>
+          </div>
+          {checkBlockTypeHasDefaultProp("textColor", colorPickerBlock.type, editor) &&
+            checkBlockHasDefaultProp("textColor", colorPickerBlock, editor) && (
+              <ColorOptions
+                title="文字颜色"
+                onSelect={setTextColor}
+              />
+            )}
+          {checkBlockTypeHasDefaultProp("backgroundColor", colorPickerBlock.type, editor) &&
+            checkBlockHasDefaultProp("backgroundColor", colorPickerBlock, editor) && (
+              <ColorOptions
+                title="背景颜色"
+                onSelect={setBackgroundColor}
+              />
+            )}
+        </div>
+      )}
       {showEmojiPicker && (
         <SlashEmojiPicker
           onSelect={handleEmojiSelect}

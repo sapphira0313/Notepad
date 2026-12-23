@@ -24,11 +24,11 @@
     --input: 214.3 31.8% 91.4%;
     --ring: 210 100% 50%;
     --radius: 0.5rem;
-    --sidebar-background: 0 0% 98%;
+    --sidebar-background: 40 14% 97%;
     --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent: 40 12% 93%;
     --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
+    --sidebar-border: 30 7% 90%;
   }
 
   .dark {

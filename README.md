@@ -1,6 +1,6 @@
 # 云文档 (Cloud Docs)
 
-本地优先的 Notion-like 富文本记事本，所有数据保存在浏览器 IndexedDB 中。
+本地优先的 Notion-like 富文本记事本，默认保存到浏览器 IndexedDB，也可选择同步到 Cloudflare D1。
 
 ## 技术栈
 
@@ -9,6 +9,7 @@
 - **Tailwind CSS** + **Mantine** UI
 - **Zustand** 状态管理
 - **IndexedDB** (idb) 本地存储
+- **Cloudflare Pages Functions + D1** (可选云端同步)
 
 ## 本地开发
 
@@ -27,7 +28,45 @@ npm run build
 
 构建产物输出到 `out/` 目录。
 
+## 本地测试 Cloudflare 存储
+
+```bash
+npx wrangler d1 migrations apply cloud-docs --local
+npm run build
+npx wrangler pages dev out
+```
+
+使用 `wrangler pages dev` 提供的本地地址测试 **设置 → 云端存储**。普通的 `npm run dev` 只运行 Next.js，不会启动 Pages Functions 或 D1。
+
 ## 部署到 Cloudflare Pages
+
+### 配置可选的 Cloudflare D1 云端存储
+
+1. 创建 D1 数据库：
+
+   ```bash
+   npx wrangler login
+   npx wrangler d1 create cloud-docs
+   ```
+
+2. 将命令返回的 `database_id` 替换 `wrangler.toml` 中的占位 ID。
+
+3. 应用数据库表结构：
+
+   ```bash
+   npx wrangler d1 migrations apply cloud-docs --remote
+   ```
+
+4. 部署 Pages。`functions/api/` 下的 Pages Functions 会与 `out/` 静态文件一同部署：
+
+   ```bash
+   npm run build
+   npx wrangler pages deploy out --project-name cloud-docs
+   ```
+
+5. 打开应用的 **设置 → 云端存储**，连接并启用同步。留空工作区密钥会创建新工作区；已有工作区可在其他设备输入相同密钥进行连接。
+
+工作区密钥是访问云端数据的凭证，请妥善保管。密钥只保存在浏览器本地，可复制到其他设备；丢失后无法从服务端恢复。数据经 HTTPS 传输，但应用不会在客户端加密 D1 中的数据。关闭云端同步不会删除本地或云端数据。
 
 ### 方式一：通过 GitHub 自动部署（推荐）
 
@@ -92,14 +131,14 @@ npm run build
 ## 功能特性
 
 - 富文本编辑（标题、列表、代码块、引用、表格等）
-- Slash 菜单（输入 `/` 唤出，支持 40+ 功能项）
+- Slash 菜单（输入 `/` 唤出，支持文本格式、段落设置与插入）
 - 多级文档树管理
 - 收藏 / 最近访问
 - 面包屑导航
 - 深色 / 浅色主题
 - 撤销 / 重做（Ctrl+Z / Ctrl+Y）
 - Markdown / HTML 导入导出
-- 数据完全本地存储，无需后端
+- IndexedDB 本地存储，可选 Cloudflare D1 云端同步
 
 ## 项目结构
 
@@ -114,6 +153,8 @@ npm run build
 │   ├── store/              # Zustand 状态管理
 │   └── styles/             # 全局样式
 ├── next.config.js          # Next.js 配置（静态导出）
+├── functions/api/          # Cloudflare Pages API Functions
+├── migrations/             # Cloudflare D1 SQL 迁移
 ├── wrangler.toml           # Cloudflare Pages 配置
 └── tailwind.config.js      # Tailwind 配置
 ```

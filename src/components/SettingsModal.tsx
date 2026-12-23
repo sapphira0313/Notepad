@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
 import {
   X,
@@ -12,7 +12,19 @@ import {
   Upload,
   Trash2,
   Palette,
+  Cloud,
+  Copy,
 } from "lucide-react";
+import { getStorage } from "../lib/storage";
+import {
+  clearCloudSyncError,
+  configureCloudSync,
+  getCloudSyncError,
+  getCloudWorkspaceId,
+  isCloudSyncEnabled,
+  reportCloudSyncError,
+  setCloudSyncEnabled,
+} from "../lib/cloudSync";
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -22,8 +34,74 @@ interface SettingsModalProps {
 export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
   const { theme, setTheme } = useTheme();
   const [activeTab, setActiveTab] = useState("appearance");
+  const [cloudEnabled, setCloudEnabled] = useState(false);
+  const [workspaceKey, setWorkspaceKey] = useState("");
+  const [cloudStatus, setCloudStatus] = useState<"idle" | "syncing" | "success" | "error">("idle");
+  const [cloudMessage, setCloudMessage] = useState("");
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setCloudEnabled(isCloudSyncEnabled());
+    setWorkspaceKey(getCloudWorkspaceId() ?? "");
+    const storedError = getCloudSyncError();
+    setCloudStatus(storedError ? "error" : "idle");
+    setCloudMessage(storedError ?? "");
+    const handleCloudStatus = () => {
+      const error = getCloudSyncError();
+      if (error) {
+        setCloudStatus("error");
+        setCloudMessage(error);
+      }
+    };
+    window.addEventListener("cloud-docs-sync-status", handleCloudStatus);
+    return () =>
+      window.removeEventListener("cloud-docs-sync-status", handleCloudStatus);
+  }, [isOpen]);
 
   if (!isOpen) return null;
+
+  const handleCloudConnect = async () => {
+    setCloudStatus("syncing");
+    setCloudMessage("");
+    try {
+      const key = workspaceKey.trim() || crypto.randomUUID();
+      configureCloudSync(true, key);
+      setWorkspaceKey(key);
+      await (await getStorage()).syncWithCloudflare();
+      setCloudEnabled(true);
+      setCloudStatus("success");
+      setCloudMessage("同步完成。重新载入页面后将应用合并后的云端数据。");
+    } catch (error) {
+      setCloudSyncEnabled(false);
+      setCloudEnabled(false);
+      setCloudStatus("error");
+      reportCloudSyncError(error);
+      setCloudMessage(
+        error instanceof Error ? error.message : "连接 Cloudflare 失败"
+      );
+    }
+  };
+
+  const handleCloudDisconnect = () => {
+    setCloudSyncEnabled(false);
+    setCloudEnabled(false);
+    setCloudStatus("idle");
+    clearCloudSyncError();
+    setCloudMessage("云端同步已关闭；本地 IndexedDB 数据不受影响。");
+  };
+
+  const handleCopyWorkspaceKey = async () => {
+    if (!workspaceKey) return;
+    try {
+      await navigator.clipboard.writeText(workspaceKey);
+      setCloudMessage("工作区密钥已复制。请妥善保管，拥有此密钥即可访问云端数据。");
+    } catch (error) {
+      setCloudStatus("error");
+      setCloudMessage(
+        error instanceof Error ? error.message : "复制工作区密钥失败"
+      );
+    }
+  };
 
   const handleExportAll = () => {
     alert("导出所有数据功能开发中...");
@@ -80,6 +158,17 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
             >
               <Download size={16} />
               数据管理
+            </button>
+            <button
+              onClick={() => setActiveTab("cloud")}
+              className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors ${
+                activeTab === "cloud"
+                  ? "bg-primary/10 text-primary font-medium"
+                  : "text-muted-foreground hover:bg-accent hover:text-foreground"
+              }`}
+            >
+              <Cloud size={16} />
+              云端存储
             </button>
             <button
               onClick={() => setActiveTab("about")}
@@ -186,6 +275,106 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
               </div>
             )}
 
+            {activeTab === "cloud" && (
+              <div className="space-y-5">
+                <div>
+                  <h3 className="text-sm font-semibold mb-2">
+                    Cloudflare D1 云端存储
+                  </h3>
+                  <p className="text-sm text-muted-foreground">
+                    页面与工作区会在本地保存的同时同步到 Cloudflare D1。首次连接会合并本地和云端页面；同一页面以更新时间较新的版本为准。
+                  </p>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="cloud-workspace-key"
+                    className="block text-sm font-medium mb-2"
+                  >
+                    工作区密钥
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      id="cloud-workspace-key"
+                      type="password"
+                      autoComplete="off"
+                      value={workspaceKey}
+                      onChange={(event) => setWorkspaceKey(event.target.value)}
+                      placeholder="留空以创建新工作区"
+                      className="min-w-0 flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring/30"
+                    />
+                    <button
+                      onClick={handleCopyWorkspaceKey}
+                      disabled={!workspaceKey}
+                      title="复制工作区密钥"
+                      aria-label="复制工作区密钥"
+                      className="rounded-md border border-border p-2 text-muted-foreground hover:bg-accent disabled:opacity-40"
+                    >
+                      <Copy size={16} />
+                    </button>
+                  </div>
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    密钥是访问云端工作区的凭证。请保密；在其他设备输入相同密钥即可连接该工作区。
+                  </p>
+                </div>
+
+                {cloudMessage && (
+                  <p
+                    role="status"
+                    className={`text-sm ${
+                      cloudStatus === "error"
+                        ? "text-destructive"
+                        : "text-muted-foreground"
+                    }`}
+                  >
+                    {cloudMessage}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    onClick={handleCloudConnect}
+                    disabled={cloudStatus === "syncing"}
+                    className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
+                  >
+                    {cloudStatus === "syncing"
+                      ? "正在同步..."
+                      : cloudEnabled
+                        ? "重新连接并同步"
+                        : "连接并启用"}
+                  </button>
+                  {cloudEnabled && (
+                    <button
+                      onClick={handleCloudDisconnect}
+                      className="rounded-md border border-border px-4 py-2 text-sm hover:bg-accent"
+                    >
+                      关闭云端同步
+                    </button>
+                  )}
+                  {cloudStatus === "success" && (
+                    <button
+                      onClick={() => window.location.reload()}
+                      className="rounded-md border border-border px-4 py-2 text-sm hover:bg-accent"
+                    >
+                      重新载入
+                    </button>
+                  )}
+                </div>
+
+                <div className="border-t border-border pt-4 text-xs text-muted-foreground">
+                  首次部署前需在 Cloudflare 创建 D1 数据库、将数据库 ID 写入
+                  <code className="mx-1 rounded bg-muted px-1 py-0.5">
+                    wrangler.toml
+                  </code>
+                  ，并应用
+                  <code className="mx-1 rounded bg-muted px-1 py-0.5">
+                    migrations/
+                  </code>
+                  下的迁移脚本。详见 README。
+                </div>
+              </div>
+            )}
+
             {activeTab === "about" && (
               <div className="space-y-6">
                 <div className="text-center py-8">
@@ -199,13 +388,13 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                 </div>
                 <div className="space-y-3 text-sm text-muted-foreground">
                   <p>
-                    一个本地优先的 Notion-like 富文本记事本，所有数据保存在你的浏览器中。
+                    一个本地优先的 Notion-like 富文本记事本，数据保存在浏览器中，也可选择同步到 Cloudflare D1。
                   </p>
                   <ul className="list-disc list-inside space-y-1">
                     <li>支持 Markdown / HTML 导入导出</li>
                     <li>支持多级文档嵌套</li>
                     <li>深色 / 浅色主题切换</li>
-                    <li>数据完全存储在本地 IndexedDB</li>
+                    <li>支持本地 IndexedDB 与可选的 Cloudflare D1 云端同步</li>
                   </ul>
                 </div>
               </div>

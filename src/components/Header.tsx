@@ -454,12 +454,12 @@ export function Header() {
 
   return (
     <>
-      <header className="h-12 border-b border-border flex items-center justify-between px-4 shrink-0 bg-background">
+      <header className="h-[50px] border-b border-border/70 flex items-center justify-between px-5 shrink-0 bg-background">
       {/* ── 左侧：侧边栏切换 + 面包屑 ── */}
       <div className="flex items-center gap-2 flex-1 min-w-0">
         <button
           onClick={toggleSidebar}
-          className="p-2 rounded-lg hover:bg-accent text-muted-foreground hover:text-foreground transition-colors shrink-0"
+          className="p-2 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground transition-colors shrink-0"
           title={sidebarOpen ? "收起侧边栏" : "展开侧边栏"}
         >
           {sidebarOpen ? (
@@ -512,7 +512,7 @@ export function Header() {
               setShowImport(false);
               setShowMoreMenu(false);
             }}
-            className="p-2 rounded-lg hover:bg-accent text-muted-foreground hover:text-foreground transition-colors"
+            className="p-2 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground transition-colors"
             title="分享"
           >
             <ShareIcon size={16} />
@@ -560,7 +560,7 @@ export function Header() {
           />
           <button
             onClick={handleImportClick}
-            className="p-2 rounded-lg hover:bg-accent text-muted-foreground hover:text-foreground transition-colors"
+            className="p-2 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground transition-colors"
             title="导入"
           >
             <UploadIcon size={16} />
@@ -617,7 +617,7 @@ export function Header() {
               setShowImport(false);
               setShowShareMenu(false);
             }}
-            className="p-2 rounded-lg hover:bg-accent text-muted-foreground hover:text-foreground transition-colors"
+            className="p-2 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground transition-colors"
             title="更多"
           >
             <MoreVerticalIcon size={16} />

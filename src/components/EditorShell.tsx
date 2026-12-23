@@ -83,7 +83,6 @@ export function EditorShell() {
   const currentPageId = useEditorStore(
     (s) => s.currentPageId
   );
-  const saveStatus = useEditorStore((s) => s.saveStatus);
   const updatePageMeta = useEditorStore(
     (s) => s.updatePageMeta
   );
@@ -212,71 +211,41 @@ export function EditorShell() {
   return (
     <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
       {/* ── 页面标题栏 ── */}
-      <div className="border-b border-border bg-background sticky top-0 z-10">
-        <div className="max-w-3xl mx-auto px-8 py-4">
-          <div className="flex items-center justify-between">
-            {/* 图标 + 标题 */}
-            <div className="flex items-start gap-3">
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  setEmojiPicker({ x: rect.left, y: rect.bottom + 8 });
-                }}
-                className="w-10 h-10 flex items-center justify-center text-xl hover:bg-muted/50 transition-colors cursor-pointer"
-                title="点击更换图标"
-              >
-                {currentPageData?.meta.icon || "📄"}
-              </button>
-              <input
-                name="page-title"
-                placeholder="无标题"
-                className="w-full text-xl font-semibold bg-transparent outline-none placeholder:text-muted-foreground/40 border-none mt-1"
-                type="text"
-                value={
-                  currentPageData?.meta.title || ""
+      <div className="bg-background">
+        <div className="max-w-4xl mx-auto w-full px-10 max-md:px-6 pt-10 pb-3">
+          <div className="flex items-center gap-2">
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                const rect = e.currentTarget.getBoundingClientRect();
+                setEmojiPicker({ x: rect.left, y: rect.bottom + 8 });
+              }}
+              className="w-10 h-10 shrink-0 flex items-center justify-center rounded-md text-3xl hover:bg-muted/60 transition-colors cursor-pointer"
+              title="点击更换图标"
+            >
+              {currentPageData?.meta.icon || "📄"}
+            </button>
+            <input
+              name="page-title"
+              placeholder="无标题"
+              className="min-w-0 flex-1 text-[38px] max-md:text-3xl leading-tight font-bold tracking-tight bg-transparent outline-none placeholder:text-muted-foreground/40 border-none"
+              type="text"
+              value={currentPageData?.meta.title || ""}
+              onChange={(e) => {
+                if (currentPageId) {
+                  updatePageMeta(currentPageId, {
+                    title: e.target.value,
+                  });
                 }
-                onChange={(e) => {
-                  if (currentPageId) {
-                    updatePageMeta(currentPageId, {
-                      title: e.target.value,
-                    });
-                  }
-                }}
-              />
-            </div>
-
-            {/* 保存状态指示 */}
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              {saveStatus === "saving" && (
-                <span>保存中...</span>
-              )}
-              {saveStatus === "saved" && (
-                <>
-                  <svg
-                    className="h-4 w-4 text-green-500"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="2"
-                      d="M5 13l4 4L19 7"
-                    />
-                  </svg>
-                  <span>已保存</span>
-                </>
-              )}
-            </div>
+              }}
+            />
           </div>
         </div>
       </div>
 
       {/* ── BlockNote 编辑器区域 ── */}
       <div className="flex-1 overflow-y-auto">
-        <div className="max-w-3xl mx-auto px-8 py-6 min-h-[calc(100vh-140px)]">
+        <div className="max-w-4xl mx-auto w-full px-10 max-md:px-6 pt-2 pb-12 min-h-[calc(100vh-180px)]">
           <BlockNoteEditorArea
             pageData={currentPageData}
             onEditorReady={setEditorRef}

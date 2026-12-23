@@ -91,10 +91,10 @@ export function PageTreeItem({ pageId, depth }: PageTreeItemProps) {
       <div
         onClick={handleSelect}
         onContextMenu={handleContextMenu}
-        className={`group flex items-center gap-1.5 py-1 px-2 mx-1.5 rounded-lg cursor-pointer transition-colors select-none ${
+        className={`group flex items-center gap-1 py-1 px-1.5 mx-1 rounded-md cursor-pointer transition-colors select-none ${
           isActive
-            ? "bg-primary/10 text-primary"
-            : "text-sidebar-foreground/70 hover:bg-sidebar-accent/50"
+            ? "bg-sidebar-accent text-sidebar-foreground"
+            : "text-sidebar-foreground/75 hover:bg-sidebar-accent/70"
         }`}
         style={{ paddingLeft: `${10 * depth + 8}px` }}
       >
@@ -119,7 +119,7 @@ export function PageTreeItem({ pageId, depth }: PageTreeItemProps) {
 
         {/* 图标 */}
         <div
-          className="w-7 h-7 flex items-center justify-center shrink-0"
+          className="w-5 h-5 flex items-center justify-center shrink-0"
         >
           {hasChildren ? (
             <FolderOpenIcon size={16} />
@@ -131,7 +131,7 @@ export function PageTreeItem({ pageId, depth }: PageTreeItemProps) {
         </div>
 
         {/* 标题 */}
-        <span className="text-sm truncate flex-1">
+        <span className="text-[13px] truncate flex-1">
           {page.title}
         </span>
 

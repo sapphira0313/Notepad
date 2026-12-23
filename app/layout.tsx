@@ -7,7 +7,7 @@ import "../src/styles/globals.css";
 export const metadata: Metadata = {
   title: "云文档",
   description:
-    "本地优先的 Notion 替代品，所有数据保存在你的浏览器中。",
+    "本地优先的 Notion 替代品，支持 IndexedDB 本地存储与可选 Cloudflare D1 云端同步。",
   icons: {
     icon: "/favicon.ico",
   },
