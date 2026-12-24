@@ -2,7 +2,17 @@
 
 import { useEffect, useCallback, useState, useRef } from "react";
 import { useTheme } from "next-themes";
-import { useCreateBlockNote, useEditorChange } from "@blocknote/react";
+import {
+  DragHandleMenu,
+  SideMenu,
+  SideMenuController,
+  TableColumnHeaderItem,
+  TableRowHeaderItem,
+  useCreateBlockNote,
+  useEditorChange,
+  type DragHandleMenuProps,
+  type SideMenuProps,
+} from "@blocknote/react";
 import { BlockNoteView } from "@blocknote/mantine";
 import { SuggestionMenuController } from "@blocknote/react";
 import {
@@ -123,6 +133,17 @@ const BLOCK_COLORS = [
   { value: "purple", label: "紫色", swatch: "#a855f7" },
   { value: "pink", label: "粉色", swatch: "#ec4899" },
 ] as const;
+
+const CustomDragHandleMenu = (props: DragHandleMenuProps) => (
+  <DragHandleMenu {...props}>
+    <TableRowHeaderItem {...(props as any)}>标题行</TableRowHeaderItem>
+    <TableColumnHeaderItem {...(props as any)}>标题列</TableColumnHeaderItem>
+  </DragHandleMenu>
+);
+
+const CustomSideMenu = (props: SideMenuProps) => (
+  <SideMenu {...props} dragHandleMenu={CustomDragHandleMenu} />
+);
 
 function CustomSlashMenu({ items, selectedIndex, onItemClick }: {
   items: CustomSlashItem[];
@@ -1741,7 +1762,8 @@ export function BlockNoteEditor({
 
   return (
     <>
-      <BlockNoteView editor={editor} theme={colorScheme} slashMenu={false}>
+      <BlockNoteView editor={editor} theme={colorScheme} slashMenu={false} sideMenu={false}>
+        <SideMenuController sideMenu={CustomSideMenu} />
         <SuggestionMenuController
           triggerCharacter="/"
           getItems={getItems}
