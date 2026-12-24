@@ -5,5 +5,5 @@ pages_build_output_dir = "out"
 [[d1_databases]]
 binding = "DB"
 database_name = "cloud-docs"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "02eb7fba-b2b7-449b-95f0-16f7e24dab5b"
 migrations_dir = "migrations"
