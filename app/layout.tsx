@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   description:
     "本地优先的 Notion 替代品，支持 IndexedDB 本地存储与可选 Cloudflare D1 云端同步。",
   icons: {
-    icon: "/favicon.ico",
+    icon: "https://thesvg.org/icons/note/default.svg",
   },
 };
 
